@@ -106,7 +106,7 @@ test('cut is an explicit operation, and its default is to leave the paper attach
   expect(DEFAULT_ENCODER.cut).toBe('none');
   expect(hex(encodeTicket([], cfg({ feedLines: 0, cut: 'none' })))).toBe('1B 40 1B 74 00');
   expect(hex(encodeTicket([], cfg({ feedLines: 0, cut: 'full' })))).toBe('1B 40 1B 74 00 1D 56 00');
-  expect(hex(encodeTicket([], cfg({ feedLines: 0, cut: 'partial' })))).toBe('1B 40 1B 74 00 1D 56 01');
+  expect(hex(encodeTicket([], cfg({ feedLines: 0, cut: 'partial' })))).toBe('1B 40 1B 74 00 1D 56 42 00');
 });
 
 test('the cut comes after the feed, so the tear edge clears the head', () => {

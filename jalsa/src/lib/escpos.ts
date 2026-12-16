@@ -48,8 +48,9 @@ const LEFT_MARGIN = (dots: number) => [GS, 0x4c, dots & 0xff, (dots >> 8) & 0xff
 const AREA_WIDTH = (dots: number) => [GS, 0x57, dots & 0xff, (dots >> 8) & 0xff];
 /** ESC M n — character font: 0 = font A (12x24), 1 = font B (9x17). */
 const FONT = (small: boolean) => [ESC, 0x4d, small ? 0x01 : 0x00];
-/** GS V m — 0 full, 1 partial. */
-const CUT = (partial: boolean) => [GS, 0x56, partial ? 0x01 : 0x00];
+/** GS V 66 0 — partial cut (1D 56 42 00) for cutters that want it; GS V 0 (1D 56 00) full. */
+const CUT = (partial: boolean) =>
+  partial ? [GS, 0x56, 0x42, 0x00] : [GS, 0x56, 0x00];
 
 /* ── The charset policy ────────────────────────────────────────────────── */
 
