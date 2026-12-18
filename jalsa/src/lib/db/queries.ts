@@ -1108,7 +1108,7 @@ export async function listPrinters(): Promise<PrinterRow[]> {
     db()
       .from('printer')
       .select(
-        'id,machine_id,name,purpose,roles,default_roles,station,paper_mm,routes,chefs,connection,address,port,online,enabled,last_seen_at,created_at'
+        'id,machine_id,name,purpose,roles,default_roles,station,paper_mm,routes,chefs,connection,address,port,online,enabled,last_seen_at,created_at,auto_cut'
       )
       .eq('restaurant_id', restaurantId)
       .order('machine_id', { ascending: true }),
@@ -1124,6 +1124,7 @@ export async function listPrinters(): Promise<PrinterRow[]> {
     defaultFor: (p.default_roles as string[] | null) ?? [],
     station: (p.station as string) ?? 'Main Kitchen',
     paperMm: p.paper_mm as number,
+    autoCut: p.auto_cut as boolean,
     routes: (p.routes as string[]) ?? [],
     chefs: (p.chefs as string[]) ?? [],
     connection: (p.connection as string) ?? 'Ethernet',

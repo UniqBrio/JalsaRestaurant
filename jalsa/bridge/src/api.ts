@@ -37,6 +37,8 @@ export interface TicketPayload {
   itemCount: number;
   /** The font the lines were laid out in (item 7, 25-Sep-2026). Absent from an older Jalsa. */
   font?: FontSize;
+  /** Whether this ticket ends with a cut. Per-printer from `printer.auto_cut`; the bridge defaults `none` when absent. */
+  cut?: 'none' | 'full' | 'partial';
 }
 
 export interface ClaimResult {
