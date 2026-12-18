@@ -142,8 +142,8 @@ export async function runCycle(deps: LoopDeps): Promise<CycleOutcome> {
       // The full printable width, no left margin, and the font the lines were laid out in
       // (item 7, 25-Sep-2026). `font` is absent from a payload of an older Jalsa: normal.
       area: true,
-      // Partial auto-cut on every ticket (KOT, bill, test print). `GS V 66 0` (1D 56 42 00).
-      cut: 'partial',
+      // Partial auto-cut by default; a printer whose owner set `auto_cut = false` gets `none`.
+      cut: claim.payload.cut ?? 'partial',
       ...(claim.payload.font ? { font: claim.payload.font } : {}),
     });
   } catch (cause) {

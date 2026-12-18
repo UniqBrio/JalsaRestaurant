@@ -125,11 +125,11 @@ export interface ServiceIteration {
 }
 
 export async function servePaired(deps: ServiceDeps, opts: ServiceOptions): Promise<ServiceIteration[]> {
-  // Faster than before (item 6, 25-Sep-2026): an idle bridge used to wait up to 10 s before it
-  // noticed a new round, and 3 s between polls while busy. One small request every few seconds is
-  // nothing to a PC or to Jalsa; ten seconds is a cook waiting for paper.
+  // An idle bridge doubles its wait up to maxBackoffMs, capped at 3 s so a cook is not waiting
+  // for paper; a busy bridge polls at pollMs. One small request every few seconds is nothing to
+  // a PC or to Jalsa.
   const pollMs = opts.pollMs ?? 2_000;
-  const maxBackoffMs = opts.maxBackoffMs ?? 4_000;
+  const maxBackoffMs = Math.min(opts.maxBackoffMs ?? 3_000, 3_000);
   const errorBackoffMs = opts.errorBackoffMs ?? 60_000;
   const syncEveryMs = opts.syncEveryMs ?? 30_000;
   const now = deps.now ?? (() => new Date());

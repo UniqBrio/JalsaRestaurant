@@ -298,6 +298,8 @@ export interface PrinterRow {
   /** Where in the building. What a fallback ticket is stamped with. */
   station: string;
   paperMm: number;
+  /** When true, the bridge ends each ticket printed on this machine with a partial cut. */
+  autoCut: boolean;
   /** Menu category NAMES this machine claims. Empty means "everything nobody else claims". */
   routes: string[];
   chefs: string[];

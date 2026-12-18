@@ -174,7 +174,7 @@ export async function serviceSetup(
           machineIds: [],
           destinations: {},
           pollMs: 3_000,
-          maxBackoffMs: 10_000,
+          maxBackoffMs: 3_000,
           batchLimit: 20,
           transport: transportKind,
           spoolDir,

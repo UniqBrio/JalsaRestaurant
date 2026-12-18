@@ -108,6 +108,7 @@ interface Row {
   createdAt: string;
   lines: TicketLine[];
   width: PaperWidth;
+  cut?: 'none' | 'full' | 'partial';
   renderError: string | null;
 }
 
@@ -203,7 +204,7 @@ class FakeJalsa implements JalsaApi {
       : {
           claimed: true,
           job,
-          payload: { lines: row.lines, width: row.width, itemCount: ITEMS.length },
+          payload: { lines: row.lines, width: row.width, itemCount: ITEMS.length, ...(row.cut ? { cut: row.cut } : {}) },
           renderError: null,
         };
   }
@@ -684,6 +685,34 @@ test('FILE OUTPUT: what lands in the sink is the encoder output, byte for byte',
   expect(hex(written)).toBe(hex(expected));
 });
 
+/* ── Per-printer cut ───────────────────────────────────────────────────── */
+
+test('no cut bytes when the printer has auto_cut off (cut: none)', async () => {
+  const { store, dir, deps } = ordinary();
+  // Override the payload's cut to 'none' — a printer without a cutter.
+  store.byId('job-1')!.cut = 'none';
+
+  await runCycle(deps);
+
+  const written = new Uint8Array(readFileSync(join(dir, 'TANDOOR-QUEUE', 'job-1.bin')));
+  const h = hex(written);
+  // Ends with the ESC d 4 feed, not cut bytes.
+  expect(h.endsWith('1D 56 42 00')).toBe(false);
+  expect(h.endsWith('1B 64 04')).toBe(true);
+});
+
+test('partial cut bytes when auto_cut is on (default, cut absent)', async () => {
+  const { store, dir, deps } = ordinary();
+  // No cut set on the row → the bridge defaults to 'partial'.
+  delete store.byId('job-1')!.cut;
+
+  await runCycle(deps);
+
+  const written = new Uint8Array(readFileSync(join(dir, 'TANDOOR-QUEUE', 'job-1.bin')));
+  const h = hex(written);
+  expect(h.endsWith('1D 56 42 00')).toBe(true);
+});
+
 /* ── A ticket that cannot be rendered fails visibly ────────────────────── */
 
 test('a job whose ticket cannot be composed is reported failed, not abandoned in processing', async () => {
@@ -723,7 +752,7 @@ test('an idle queue backs off instead of spinning', async () => {
 
   expect(waits.length).toBe(7);
   // Doubling, and capped. A kitchen PC is somebody's working computer.
-  expect(waits[0]).toBe(deps.config.pollMs * 2);
+  expect(waits[0]).toBe(Math.min(deps.config.pollMs * 2, deps.config.maxBackoffMs));
   expect(Math.max(...waits)).toBeLessThanOrEqual(deps.config.maxBackoffMs);
   for (let i = 1; i < waits.length; i += 1) expect(waits[i]).toBeGreaterThanOrEqual(waits[i - 1] as number);
 });

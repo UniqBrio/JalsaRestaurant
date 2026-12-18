@@ -69,7 +69,7 @@ export type ConfigResult = { ok: true; config: BridgeConfig } | { ok: false; pro
 
 const DEFAULTS = {
   pollMs: 3_000,
-  maxBackoffMs: 60_000,
+  maxBackoffMs: 3_000,
   batchLimit: 20,
   spoolTimeoutMs: 30_000,
 } as const;
@@ -146,7 +146,7 @@ export function loadConfig(env: Readonly<Record<string, string | undefined>>): C
       machineIds,
       destinations,
       pollMs: interval(env.JALSA_BRIDGE_POLL_MS, DEFAULTS.pollMs),
-      maxBackoffMs: interval(env.JALSA_BRIDGE_MAX_BACKOFF_MS, DEFAULTS.maxBackoffMs),
+      maxBackoffMs: Math.min(interval(env.JALSA_BRIDGE_MAX_BACKOFF_MS, DEFAULTS.maxBackoffMs), 3_000),
       batchLimit: interval(env.JALSA_BRIDGE_BATCH, DEFAULTS.batchLimit),
       transport: transportRaw as TransportKind,
       spoolDir,

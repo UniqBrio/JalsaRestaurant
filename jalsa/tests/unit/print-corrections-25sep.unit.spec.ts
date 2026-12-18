@@ -177,7 +177,7 @@ test('item 7: with area on, the encoder sets left margin 0 and the full printabl
 });
 
 test('item 7: the bridge turns the area on and passes the font; the templates carry no left margin', () => {
-  expect(code('bridge/src/loop.ts')).toMatch(/area: true,\s*\.\.\.\(claim\.payload\.font \? \{ font: claim\.payload\.font \} : \{\}\)/);
+  expect(code('bridge/src/loop.ts')).toMatch(/area: true,[\s\S]*?cut: claim\.payload\.cut \?\? 'partial',/);
   expect(defaultTemplate('kot').marginLeftMm).toBe(0);
   expect(defaultTemplate('bill').marginLeftMm).toBe(0);
 });
@@ -242,7 +242,7 @@ test('item 9: Preview | Test Print sit beside each other for a kitchen ticket or
 test('item 6: the bridge drains waiting tickets, idles at 4 s at most, and prints before it rescans', () => {
   const svc = code('bridge/src/service.ts');
   expect(svc).toContain('const pollMs = opts.pollMs ?? 2_000;');
-  expect(svc).toContain('const maxBackoffMs = opts.maxBackoffMs ?? 4_000;');
+  expect(svc).toContain('const maxBackoffMs = Math.min(opts.maxBackoffMs ?? 3_000, 3_000);');
   expect(svc).toMatch(/cycle\.eligible > 1\s*\?\s*0/);
   expect(svc.indexOf('cycle = await runCycle(')).toBeLessThan(svc.indexOf('if (!synced && syncDue(current))'));
 });

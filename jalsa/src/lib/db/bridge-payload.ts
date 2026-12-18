@@ -39,6 +39,8 @@ export interface TicketPayload {
   itemCount: number;
   /** The font the lines were laid out in, so the bridge can select it (item 7, 25-Sep-2026). */
   font: FontSize;
+  /** Whether this ticket ends with a partial cut. Per-printer from `printer.auto_cut`; the bridge defaults `none` when absent. */
+  cut?: 'none' | 'full' | 'partial';
 }
 
 export type PayloadResult = { ok: true; payload: TicketPayload } | { ok: false; blocked: string };
@@ -137,10 +139,12 @@ export async function ticketPayloadFor(input: { bridge: Bridge; jobId: string })
   // The paper is a property of the ASSIGNED machine. A shared template cannot know it.
   const { data: printer } = await db()
     .from('printer')
-    .select('paper_mm')
+    .select('paper_mm,auto_cut')
     .eq('id', job.printer_id as string)
     .maybeSingle();
   const width: PaperWidth = (printer?.paper_mm as number) === 58 ? '58' : '80';
+  // `auto_cut` defaults true in the schema; a printer without a cutter is set false by its owner.
+  const cut: 'none' | 'full' | 'partial' = printer?.auto_cut !== false ? 'partial' : 'none';
 
   if ((job.kind as string) === TEST_KIND) return testPayload(job as unknown as JobRow, restaurantId, width);
   if ((job.kind as string) === TEST_BILL_KIND) return testBillPayload(job as unknown as JobRow, restaurantId, width);
@@ -187,7 +191,7 @@ export async function ticketPayloadFor(input: { bridge: Bridge; jobId: string })
       ...(upiId ? { upiId } : {}),
     });
     if (!invoice.ok) return { ok: false, blocked: invoice.blocked };
-    return { ok: true, payload: { lines: invoice.lines, width: invoice.width, itemCount: invoice.itemCount, font: invoice.font } };
+    return { ok: true, payload: { lines: invoice.lines, width: invoice.width, itemCount: invoice.itemCount, font: invoice.font, cut } };
   }
 
   const { data: bill } = await db()
@@ -243,7 +247,7 @@ export async function ticketPayloadFor(input: { bridge: Bridge; jobId: string })
   });
 
   if (!result.ok) return { ok: false, blocked: result.blocked };
-  return { ok: true, payload: { lines: result.lines, width: result.width, itemCount: result.itemCount, font: result.font } };
+  return { ok: true, payload: { lines: result.lines, width: result.width, itemCount: result.itemCount, font: result.font, cut } };
 }
 
 /** Every field composition needs off a job row, named once so the walk and the read agree. */
@@ -395,13 +399,14 @@ async function tableName(tableId: string | null): Promise<string> {
 async function testPayload(job: JobRow, restaurantId: string, width: PaperWidth): Promise<PayloadResult> {
   const { data: printer } = await db()
     .from('printer')
-    .select('id,machine_id,name,purpose,station,enabled')
+    .select('id,machine_id,name,purpose,station,enabled,auto_cut')
     .eq('id', job.printer_id as string)
     .eq('restaurant_id', restaurantId)
     .maybeSingle();
   if (!printer) {
     return { ok: false, blocked: 'The machine this test print was sent to no longer exists.' };
   }
+  const cut: 'none' | 'full' | 'partial' = printer.auto_cut !== false ? 'partial' : 'none';
 
   const { data: restaurant } = await db()
     .from('restaurant')
@@ -452,7 +457,7 @@ async function testPayload(job: JobRow, restaurantId: string, width: PaperWidth)
   });
 
   if (!result.ok) return { ok: false, blocked: result.blocked };
-  return { ok: true, payload: { lines: result.lines, width: result.width, itemCount: result.itemCount, font: result.font } };
+  return { ok: true, payload: { lines: result.lines, width: result.width, itemCount: result.itemCount, font: result.font, cut } };
 }
 
 /**
@@ -463,11 +468,12 @@ async function testPayload(job: JobRow, restaurantId: string, width: PaperWidth)
 async function testBillPayload(job: JobRow, restaurantId: string, width: PaperWidth): Promise<PayloadResult> {
   const { data: printer } = await db()
     .from('printer')
-    .select('id')
+    .select('id,auto_cut')
     .eq('id', job.printer_id as string)
     .eq('restaurant_id', restaurantId)
     .maybeSingle();
   if (!printer) return { ok: false, blocked: 'The machine this test print was sent to no longer exists.' };
+  const cut: 'none' | 'full' | 'partial' = printer.auto_cut !== false ? 'partial' : 'none';
 
   const [restaurant, print, tax, engagement] = await Promise.all([
     db().from('restaurant').select('display_name,legal_name,address,phone').eq('id', restaurantId).maybeSingle(),
@@ -497,5 +503,5 @@ async function testBillPayload(job: JobRow, restaurantId: string, width: PaperWi
     ...(upiId ? { upiId } : {}),
   });
   if (!result.ok) return { ok: false, blocked: result.blocked };
-  return { ok: true, payload: { lines: result.lines, width: result.width, itemCount: result.itemCount, font: result.font } };
+  return { ok: true, payload: { lines: result.lines, width: result.width, itemCount: result.itemCount, font: result.font, cut } };
 }
