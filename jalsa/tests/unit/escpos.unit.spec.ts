@@ -115,6 +115,23 @@ test('the cut comes after the feed, so the tear edge clears the head', () => {
   );
 });
 
+test('complete ticket content is transmitted before feed and partial cut', () => {
+  const lines = [
+    plain('JALSA'),
+    bold('KOT-113'),
+    plain('2 x Paneer Tikka'),
+    plain('  * less spicy, no onion'),
+    plain('NOTES:'),
+    plain('Please keep the sauce separate'),
+  ];
+  const stream = hex(encodeTicket(lines, cfg({ width: '80', feedLines: 4, cut: 'partial' })));
+
+  expect(stream).toContain('4A 41 4C 53 41 0A');
+  expect(stream).toContain('2A 20 6C 65 73 73 20 73 70 69 63 79 2C 20 6E 6F 20 6F 6E 69 6F 6E 0A');
+  expect(stream).toContain('50 6C 65 61 73 65 20 6B 65 65 70 20 74 68 65 20 73 61 75 63 65 20 73 65 70 61 72 61 74 65 0A');
+  expect(stream.endsWith('1B 64 04 1D 56 42 00')).toBe(true);
+});
+
 /* ── The paper contract ────────────────────────────────────────────────── */
 
 test('the paper spec is READ from print-template, never restated', () => {

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Fixed — 28-Dec-2026 — Thermal tickets print completely and cut only after the final line
+
+- **Automatic Paper Cutting** is now available in both printer configure screens. It is ON by default for existing and new printers; turning it OFF sends no ESC/POS cut command, so the operator can tear the ticket manually.
+- Kitchen tickets, bills and test prints now keep every item, special instruction, note and wrapped line before the final paper feed and optional cut. 58 mm and 80 mm layouts keep their existing widths.
+- The Windows Print Bridge now sends RAW printer jobs in complete chunks and continues after a partial `WritePrinter` response. It does not treat Windows queue acceptance as proof of physical printing.
+- Physical printing on a Retsol RTP82 remains hardware verification; the exact byte sequence and transport are automated and pinned, but real paper output must be checked on the printer.
+
 ### Applied — 29-Oct-2026 — The 27-October database updates are live on the development database
 
 - **The database updates that were waiting for approval are now applied:** screens stop refreshing when a check found nothing to change, four internal functions are locked to the right schema, the fairer sign-in limit is on, and every table states that only this application's server may read or change it. Checked afterwards on the live database; nothing on any screen changes.

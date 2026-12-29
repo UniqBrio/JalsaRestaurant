@@ -52,6 +52,25 @@ No → one line, done. Yes → the framework-update workflow ran, and here is wh
 
 ## Entries
 
+## RC-030 — Thermal receipts could be cut or truncated after partial cut support was added
+**Date:** 28-Dec-2026  ·  **Severity:** S2  ·  **Modules:** printing, bridge, printer configuration, Windows RAW transport
+
+**Symptom** — KOT or bill content could be incomplete and the Retsol RTP82 could cut before the whole ticket was printed.
+
+**Root cause** — The cut feature was introduced without a complete end-to-end configuration contract. `auto_cut` could be selected server-side but was not exposed or updated consistently through both Configure Printer flows, and the Windows queue implementation relied on a single `WritePrinter` call and treated a partial write as complete success rather than continuing until every byte was accepted. The symptom could therefore reach the printer after only part of a job or with a cut setting not chosen by the owner.
+
+**Fix** — Preserved the existing encoder sequence (`INIT`, width/area/font setup, all `TicketLine[]`, `ESC d feedLines`, then optional `GS V` cut). Added `autoCut` to both printer configuration surfaces and server mutation/mapping paths, with ON by default and OFF emitting no cut command. Updated the Windows RAW sender to split large streams and loop until all bytes are submitted, while preserving short-write failure detection.
+
+**Files** — `jalsa/src/features/owner/sections/PrintSetupSection.tsx`, `jalsa/src/features/owner/sections/PrintersSection.tsx`, `jalsa/src/lib/db/owner-mutations.ts`, `jalsa/src/app/api/owner/action/route.ts`, `jalsa/bridge/src/transport/windows-queue.ts`, printing unit specs under `jalsa/tests/unit/`.
+
+**How to verify** — Run the targeted printing suite in `jalsa/`; exact 58 mm/80 mm and feed-before-cut bytes must pass. On Windows, configure the Retsol RTP82 queue, enable and disable Automatic Paper Cutting, print short/long KOT, bill and test tickets, and verify all content appears before the cut. No hardware result is claimed until physical paper is checked.
+
+**Recurrence risk** — Any path that bypasses `PrinterRow.autoCut`, rewrites the encoder tail, or submits a RAW job in a single unverified Windows write. Searches cover all `cut`/`auto_cut` call sites and both `WritePrinter` implementations.
+
+**Prevention** — Exact-byte unit rungs in `escpos.unit.spec.ts`, `ticket-golden.unit.spec.ts`, `bridge-loop.unit.spec.ts`, `bridge-windows.unit.spec.ts`, `bridge-discovery.unit.spec.ts` and `printer-management.unit.spec.ts`.
+
+**Process check** — Yes: fail-first tests now pin the complete byte tail and partial-write transport, and the printer UI/mutation contract is asserted; physical hardware remains outside automated CI.
+
 > The four entries below were found **by this framework's own gates, while it was being built**.
 > They are kept as worked examples of the format — and as evidence that the gates fire.
 > RC-005 and RC-006 were found by the **fixtures**, during the evolution release (v1.1.0),

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { IconAction } from '@/components/ui/icon-action';
 import { Card, Chip, Pill, SectionLabel } from '@/components/ui/atoms';
 import { Combobox } from '@/components/ui/combobox';
-import { Field, Input } from '@/components/ui/field';
+import { Field, Input, Toggle } from '@/components/ui/field';
 import { ConfirmDialog, Sheet } from '@/components/ui/sheet';
 import { FirstRunState } from '@/components/ui/states';
 import { useToast } from '@/components/ui/toast';
@@ -64,7 +64,9 @@ function useNow(intervalMs: number): Date {
 /** A Windows queue name, tidied into what a person would call the printer. */
 const suggestedName = (queueName: string): string => queueName.replace(/\s*\((copy|redirected)[^)]*\)\s*$/i, '').trim();
 
-type Target = { kind: 'existing'; printerId: string; roles: PrinterRole[] } | { kind: 'new'; name: string; station: string; paperMm: number; roles: PrinterRole[] };
+type Target =
+  | { kind: 'existing'; printerId: string; roles: PrinterRole[]; autoCut: boolean }
+  | { kind: 'new'; name: string; station: string; paperMm: number; roles: PrinterRole[]; autoCut: boolean };
 
 export function PrintersSection(props: OwnerSectionProps) {
   const { data, send, runBusy, busy } = props;
@@ -657,7 +659,14 @@ function ChoosePrinterSheet({
   const toast = useToast();
   // A new printer starts at the default station (item 30), else Main Kitchen as before.
   const firstStation = ((data.settings.routing ?? {}) as { defaultStation?: string }).defaultStation?.trim() || 'Main Kitchen';
-  const [target, setTarget] = React.useState<Target>({ kind: 'new', name: '', station: firstStation, paperMm: 80, roles: ['KOT'] });
+  const [target, setTarget] = React.useState<Target>({
+    kind: 'new',
+    name: '',
+    station: firstStation,
+    paperMm: 80,
+    roles: ['KOT'],
+    autoCut: true,
+  });
 
   // Reset the form for each printer chosen. The suggested name comes from Windows' own name.
   const key = choosing ? `${choosing.computer.id}/${choosing.printer.queueName}` : '';
@@ -666,8 +675,20 @@ function ChoosePrinterSheet({
     setFormKey(key);
     setTarget(
       choosing?.currentPrinterId
-        ? { kind: 'existing', printerId: choosing.currentPrinterId, roles: rolesFor(choosing.currentPrinterId) }
-        : { kind: 'new', name: choosing ? suggestedName(choosing.printer.queueName) : '', station: firstStation, paperMm: 80, roles: ['KOT'] }
+        ? {
+            kind: 'existing',
+            printerId: choosing.currentPrinterId,
+            roles: rolesFor(choosing.currentPrinterId),
+            autoCut: autoCutFor(choosing.currentPrinterId),
+          }
+        : {
+            kind: 'new',
+            name: choosing ? suggestedName(choosing.printer.queueName) : '',
+            station: firstStation,
+            paperMm: 80,
+            roles: ['KOT'],
+            autoCut: true,
+          }
     );
   }
 
@@ -678,6 +699,10 @@ function ChoosePrinterSheet({
     return (['KOT', 'Invoice'] as const).filter((r) => roles.includes(r));
   }
 
+  function autoCutFor(printerId: string): boolean {
+    return existing.find((p) => p.id === printerId)?.autoCut ?? true;
+  }
+
   const save = (): void => {
     if (!choosing) return;
     void runBusy(async () => {
@@ -686,13 +711,14 @@ function ChoosePrinterSheet({
         computerId: choosing.computer.id,
         queueName: choosing.printer.queueName,
         ...(target.kind === 'existing'
-          ? { printerId: target.printerId, roles: target.roles }
+          ? { printerId: target.printerId, roles: target.roles, autoCut: target.autoCut }
           : {
               name: target.name,
               station: target.station,
               paperMm: target.paperMm,
               purpose: target.roles.includes('KOT') ? 'KOT' : 'Invoice',
               roles: target.roles,
+              autoCut: target.autoCut,
             }),
         // Change on a row replaces THAT mapping; Select never replaces anything (02-Oct-2026).
         ...(choosing.currentPrinterId ? { replacePrinterId: choosing.currentPrinterId } : {}),
@@ -736,8 +762,15 @@ function ChoosePrinterSheet({
               onValueChange={(v) =>
                 setTarget(
                   v === 'new'
-                    ? { kind: 'new', name: suggestedName(choosing.printer.queueName), station: firstStation, paperMm: 80, roles: ['KOT'] }
-                    : { kind: 'existing', printerId: v, roles: rolesFor(v) }
+                    ? {
+                        kind: 'new',
+                        name: suggestedName(choosing.printer.queueName),
+                        station: firstStation,
+                        paperMm: 80,
+                        roles: ['KOT'],
+                        autoCut: true,
+                      }
+                    : { kind: 'existing', printerId: v, roles: rolesFor(v), autoCut: autoCutFor(v) }
                 )
               }
               options={[
@@ -807,10 +840,18 @@ function ChoosePrinterSheet({
                 testIdPrefix="owner-printers-existing"
               />
               <p className="m-0 type-caption leading-relaxed text-[var(--text-muted)]">
-                Its station, paper width and routing stay exactly as they are. Only how Jalsa reaches it changes.
+                Its station, paper width and routing stay exactly as they are. Only how Jalsa reaches it and automatic cutting change.
               </p>
             </>
           )}
+
+          <Toggle
+            checked={target.autoCut}
+            onCheckedChange={(autoCut) => setTarget({ ...target, autoCut })}
+            label="Automatic Paper Cutting"
+            consequence="Automatically cut the paper after the complete ticket has printed."
+            testId="owner-printers-auto-cut"
+          />
         </div>
       ) : null}
     </Sheet>

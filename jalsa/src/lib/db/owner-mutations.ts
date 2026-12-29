@@ -1146,6 +1146,8 @@ export async function upsertPrinter(input: {
   defaultFor?: string[];
   station: string;
   paperMm: number;
+  /** Absent preserves the stored value on updates and uses the database default on inserts. */
+  autoCut?: boolean;
   connection: string;
   address: string;
   port: number;
@@ -1184,7 +1186,7 @@ export async function upsertPrinter(input: {
     throw new Error('A network machine needs an address, or nothing can reach it.');
   }
 
-  const patch = {
+  const patch: Record<string, unknown> = {
     machine_id: input.machineId.trim(),
     name: input.name.trim(),
     // `purpose` follows the roles (the database trigger enforces the same rule).
@@ -1200,6 +1202,7 @@ export async function upsertPrinter(input: {
     routes: input.routes,
     enabled: input.enabled,
   };
+  if (input.autoCut !== undefined) patch.auto_cut = input.autoCut;
 
   if (input.id) {
     const { data: before, error: beforeErr } = await db()
@@ -1763,8 +1766,8 @@ export async function savePrinterMapping(input: {
   computerId: string;
   queueName: string;
   target:
-    | { printerId: string; roles?: string[] }
-    | { name: string; station: string; paperMm: number; purpose: string; roles?: string[] };
+    | { printerId: string; roles?: string[]; autoCut?: boolean }
+    | { name: string; station: string; paperMm: number; purpose: string; roles?: string[]; autoCut?: boolean };
   /**
    * The Jalsa printer this queue printed as BEFORE, when the owner pressed Change on that row
    * (02-Oct-2026). Only then is an existing mapping on the queue replaced; otherwise nothing is.
@@ -1865,6 +1868,14 @@ export async function savePrinterMapping(input: {
         .eq('restaurant_id', restaurantId);
       if (rolesErr) throw rolesErr;
     }
+    if (input.target.autoCut !== undefined) {
+      const { error: cutErr } = await db()
+        .from('printer')
+        .update({ auto_cut: input.target.autoCut })
+        .eq('id', printerId)
+        .eq('restaurant_id', restaurantId);
+      if (cutErr) throw cutErr;
+    }
     // Its routes, station and paper stay exactly as the owner configured them. Only how it is
     // reached changes, and only when Windows says it is on USB.
     if (viaUsb) {
@@ -1900,6 +1911,7 @@ export async function savePrinterMapping(input: {
         routes: [],
         enabled: true,
         online: false,
+        ...(input.target.autoCut !== undefined ? { auto_cut: input.target.autoCut } : {}),
       })
       .select('id')
       .single();

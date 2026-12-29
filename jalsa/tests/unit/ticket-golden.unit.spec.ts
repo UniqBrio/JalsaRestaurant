@@ -342,6 +342,41 @@ test('the station line fits the paper at both widths', () => {
   }
 });
 
+test('a long KOT keeps every wrapped instruction and note before the final feed and cut', () => {
+  for (const width of ['58', '80'] as PaperWidth[]) {
+    const base = defaultTemplate('kot', width);
+    const items: ComposeItem[] = Array.from({ length: 12 }, (_, i) => ({
+      name: `Item ${i + 1} with a deliberately long dish name`,
+      qty: i + 1,
+      foodType: i % 2 ? 'non_veg' : 'veg',
+      rate: 0,
+      category: 'Tandoor',
+      instruction: i === 0 ? 'less spicy, no onion, sauce on the side' : '',
+    }));
+    const result = composeTicket({
+      job: { id: 'long', kind: 'kot', printerId: 'p3', station: 'Tandoor', foodSide: 'all', isReprint: false },
+      width,
+      template: base,
+      printers: PRINTERS,
+      splitByFoodType: false,
+      header: { ...HEADER, note: 'Please prepare all dishes together and keep the sauces separate' },
+      items,
+    });
+    expect(result.ok, `${width} mm: ${result.ok ? 'the ticket composes' : result.blocked}`).toBe(true);
+    if (!result.ok) return;
+
+    const texts = result.lines.map((line) => line.text);
+    expect(texts.some((text) => text.includes('less spicy')), `${width} mm: instruction survives`).toBe(true);
+    expect(texts.some((text) => text.includes('Please prepare')), `${width} mm: note survives`).toBe(true);
+    expect(result.lines.length, `${width} mm: every item and wrapped line is present`).toBeGreaterThan(30);
+
+    const cut = hex(encodeTicket(result.lines, { ...DEFAULT_ENCODER, width, area: true, cut: 'partial' }));
+    const noCut = hex(encodeTicket(result.lines, { ...DEFAULT_ENCODER, width, area: true, cut: 'none' }));
+    expect(cut.endsWith('1B 64 04 1D 56 42 00'), `${width} mm: feed before cut`).toBe(true);
+    expect(noCut.endsWith('1B 64 04'), `${width} mm: disabled cut emits no cut bytes`).toBe(true);
+  }
+});
+
 /* ── C3: every KOT names its source (24-Sep-2026) ──────────────────────── */
 
 test('every KOT prints its order source, right after the captain, whatever the template says', () => {

@@ -101,8 +101,10 @@ test('the raw-print script writes RAW through winspool by the queue in $env, and
   for (const call of ['OpenPrinterW', 'StartDocPrinterW', 'StartPagePrinter', 'WritePrinter', 'EndPagePrinter', 'EndDocPrinter', 'ClosePrinter']) {
     expect(RAW_PRINT_SCRIPT).toContain(call);
   }
-  // A short write is a failure, not a success (Gate 3's rule, one layer down).
-  expect(RAW_PRINT_SCRIPT).toContain('if (written != bytes.Length) return 4;');
+  // A short write is completed by sending the remaining bytes, never accepted as a full ticket.
+  expect(RAW_PRINT_SCRIPT).toContain('while (offset < bytes.Length)');
+  expect(RAW_PRINT_SCRIPT).toContain('offset += written');
+  expect(RAW_PRINT_SCRIPT).toMatch(/if \(written <= 0\)[\s\S]*?return 4/);
   // The states Windows itself knows are refused before a byte is queued.
   expect(RAW_PRINT_SCRIPT).toContain("'Offline','PaperOut','PaperJam'");
   // Nothing variable is interpolated into the script text: it is a constant.

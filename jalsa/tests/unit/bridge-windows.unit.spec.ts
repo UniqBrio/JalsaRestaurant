@@ -252,6 +252,7 @@ test('nothing in the result could name a different printer', async () => {
 /* ── The real command, on a host that is not Windows ───────────────────── */
 
 test('the real command refuses a non-Windows host as a VALUE, not a crash', async () => {
+  test.skip(process.platform === 'win32', 'A real Windows host has a cmd.exe and may queue the file.');
   // This suite runs on Linux. The command must come back with a run that names the platform
   // rather than dying on a missing `cmd.exe`, or the transport's own error handling never sees it.
   const run = await windowsCopyCommand({ file: '/tmp/nothing.prn', destination: 'RP3160', timeoutMs: 1000 });

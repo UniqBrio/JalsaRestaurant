@@ -178,6 +178,7 @@ type Action =
       defaultFor?: string[];
       station: string;
       paperMm: number;
+      autoCut?: boolean;
       connection: string;
       address: string;
       port: number;
@@ -199,6 +200,7 @@ type Action =
       name?: string;
       station?: string;
       paperMm?: number;
+      autoCut?: boolean;
       purpose?: string;
       roles?: string[];
       /** The printer this queue printed as, when the owner pressed Change on it. */
@@ -703,6 +705,7 @@ async function perform(staff: SignedInStaff, input: Action): Promise<NextRespons
           ...(Array.isArray(input.defaultFor) ? { defaultFor: input.defaultFor } : {}),
           station: input.station,
           paperMm: input.paperMm,
+          ...(input.autoCut !== undefined ? { autoCut: input.autoCut } : {}),
           connection: input.connection,
           address: input.address,
           port: input.port,
@@ -730,13 +733,18 @@ async function perform(staff: SignedInStaff, input: Action): Promise<NextRespons
           computerId: input.computerId,
           queueName: input.queueName,
           target: input.printerId
-            ? { printerId: input.printerId, ...(Array.isArray(input.roles) ? { roles: input.roles } : {}) }
+            ? {
+                printerId: input.printerId,
+                ...(Array.isArray(input.roles) ? { roles: input.roles } : {}),
+                ...(input.autoCut !== undefined ? { autoCut: input.autoCut } : {}),
+              }
             : {
                 name: input.name ?? '',
                 station: input.station ?? '',
                 paperMm: input.paperMm ?? 80,
                 purpose: input.purpose ?? 'KOT',
                 ...(Array.isArray(input.roles) ? { roles: input.roles } : {}),
+                ...(input.autoCut !== undefined ? { autoCut: input.autoCut } : {}),
               },
           ...(input.replacePrinterId ? { replacePrinterId: input.replacePrinterId } : {}),
           actor,

@@ -53,6 +53,24 @@ test('B1: a save is scoped to this restaurant and must change exactly one row', 
   expect(fn).toContain('enabled: input.enabled');
 });
 
+test('automatic cutting is loaded, toggled and persisted without resetting older clients', () => {
+  const ui = code(SETUP);
+  expect(ui).toContain('autoCut: boolean');
+  expect(ui).toContain('autoCut: true');
+  expect(ui).toContain('label="Automatic Paper Cutting"');
+  expect(ui).toContain('Automatically cut the paper after the complete ticket has printed.');
+  expect(ui).toContain('autoCut: f.autoCut');
+
+  const fn = bodyOf(OWNER, 'export async function upsertPrinter');
+  expect(fn).toContain('autoCut?: boolean');
+  expect(fn).toContain('if (input.autoCut !== undefined)');
+  expect(fn).toContain('patch.auto_cut = input.autoCut');
+
+  const route = code(ROUTE);
+  expect(route).toContain('autoCut?: boolean');
+  expect(route).toContain('...(input.autoCut !== undefined ? { autoCut: input.autoCut } : {})');
+});
+
 test('B2: delete is permission-gated, scoped, audited - and refused while tickets wait on it', () => {
   const fn = bodyOf(OWNER, 'export async function deletePrinter');
   expect(fn).toContain("demand(input.actor, 'set.printer')");

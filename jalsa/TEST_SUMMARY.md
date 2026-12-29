@@ -4,6 +4,19 @@ _Newest run first. Append-only: never overwrite a prior run._
 
 ---
 
+## 2026-12-28 - Thermal printer cut/order regression and Windows RAW transport - PASS
+
+Request: fix premature cutting and truncated thermal tickets for the Retsol RTP82.
+
+- Targeted printing suite: 108 passed, 1 skipped (the non-Windows host has no real Windows spooler) across exact ESC/POS feed/cut ordering, 58 mm and 80 mm tickets, short and long KOTs, instructions and notes, bridge loop, Windows staging and printer configuration.
+- FAIL-FIRST: `printer-management.unit.spec.ts` and `bridge-discovery.unit.spec.ts` failed before the fix on missing `autoCut` UI/mutation wiring and missing chunked `WritePrinter` logic.
+- `npm run typecheck` passed.
+- `npm run lint` passed.
+- `npm run bridge:build` passed.
+- `npm run build` passed with required build environment variables and a dummy Supabase URL.
+- `npm run test:unit` targeted run: 108 passed, 1 skipped.
+- NOT VERIFIED: physical Retsol RTP82 paper output. Windows queue acceptance and staged bytes are verified; real hardware must be tested with the updated bridge.
+
 ## 2026-10-29 - Development apply of the four 27-Oct migrations - live verification (no gate run: no code changed)
 
 Request: `requests/2026-10-27-supabase-data-api-grants.md` (and `requests/2026-10-27-performance-security-delivery.md` for the first three). Approved by the owner on 29-Oct. Target `yxgxmbyilpivbmeemqkp` (Postgres 17.6). Details: `docs/registers/ENVIRONMENTS.md`, note of 29-Oct.

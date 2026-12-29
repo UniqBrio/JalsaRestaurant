@@ -330,6 +330,7 @@ interface PrinterForm {
   defaultFor: string[];
   station: string;
   paperMm: number;
+  autoCut: boolean;
   connection: string;
   address: string;
   port: number;
@@ -345,6 +346,7 @@ const blankPrinter = (): PrinterForm => ({
   defaultFor: [],
   station: 'Main Kitchen',
   paperMm: 80,
+  autoCut: true,
   connection: 'Ethernet',
   address: '',
   port: 9100,
@@ -407,6 +409,7 @@ function PrintersPanel({ data, send, runBusy, busy }: OwnerSectionProps) {
         defaultFor: f.defaultFor,
         station: f.station,
         paperMm: f.paperMm,
+        autoCut: f.autoCut,
         connection: f.connection,
         address: f.address,
         port: f.port,
@@ -654,6 +657,14 @@ function PrintersPanel({ data, send, runBusy, busy }: OwnerSectionProps) {
                 </Select>
               </Field>
             </div>
+
+            <Toggle
+              checked={form.autoCut}
+              onCheckedChange={(v) => setForm({ ...form, autoCut: v })}
+              label="Automatic Paper Cutting"
+              consequence="Automatically cut the paper after the complete ticket has printed."
+              testId="owner-print-auto-cut"
+            />
 
             <div className="flex flex-wrap gap-3">
               <Field label="How it connects" htmlFor="owner-print-conn" className="min-w-[8rem] flex-1">

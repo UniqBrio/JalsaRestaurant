@@ -77,12 +77,29 @@ public static class JalsaRawPrint {
       if (!StartDocPrinter(h, 1, info)) { LastError = Marshal.GetLastWin32Error(); return 3; }
       try {
         if (!StartPagePrinter(h)) { LastError = Marshal.GetLastWin32Error(); return 3; }
-        int written;
-        bool ok = WritePrinter(h, bytes, bytes.Length, out written);
-        if (!ok) LastError = Marshal.GetLastWin32Error();
+        int offset = 0;
+        while (offset < bytes.Length) {
+          int count = Math.Min(32768, bytes.Length - offset);
+          byte[] chunk = new byte[count];
+          Array.Copy(bytes, offset, chunk, 0, count);
+          int written;
+          bool ok = WritePrinter(h, chunk, count, out written);
+          if (!ok) {
+            LastError = Marshal.GetLastWin32Error();
+            EndPagePrinter(h);
+            return 3;
+          }
+          if (written <= 0) {
+            EndPagePrinter(h);
+            return 4;
+          }
+          if (written > count) {
+            EndPagePrinter(h);
+            return 4;
+          }
+          offset += written;
+        }
         EndPagePrinter(h);
-        if (!ok) return 3;
-        if (written != bytes.Length) return 4;
         return 0;
       } finally { EndDocPrinter(h); }
     } finally { ClosePrinter(h); }
